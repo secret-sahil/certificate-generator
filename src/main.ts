@@ -15,7 +15,7 @@ function requireQueuePassword(
   next: express.NextFunction,
 ) {
   const authHeader = req.headers.authorization;
-  const expectedPassword = 'Admin@!123';
+  const expectedPassword = process.env.QUEUES_PASSWORD;
   //  process.env.QUEUES_PASSWORD
   if (!authHeader || !expectedPassword) {
     res.setHeader('WWW-Authenticate', 'Basic realm="Queues"');
