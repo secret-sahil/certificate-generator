@@ -483,11 +483,6 @@ export class CertificateController {
             Send a verified link or add the certificate directly to your
             LinkedIn profile.
           </p>
-          <p>
-            Sharing opens a ready-made LinkedIn post. To tag us, type
-            <strong>@Hoping Minds</strong> in the post and pick our page from
-            the suggestions.
-          </p>
         </div>
         <div class="actions">
           <a class="button" href="${escapeHtml(
