@@ -160,8 +160,25 @@ export class CertificateController {
     const statusLabel = options.isValid ? 'Verified' : 'Not verified';
     const statusClass = options.isValid ? 'status valid' : 'status invalid';
     const shareUrl = `${options.baseUrl}/certificate/${options.certificateId}`;
-    const shareLinkedIn = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(
+    // LinkedIn's composer accepts pre-filled text; the verification URL in it
+    // unfurls into a card with the certificate preview (og:image). A real
+    // @mention can't be pre-filled, so the student picks "Hoping Minds" from
+    // the @ suggestions themselves.
+    const hopingMindsLinkedIn = 'https://www.linkedin.com/company/hoping-minds';
+    const linkedInPostText = [
+      `I'm happy to share that I've completed "${certificateCourse}" with Hoping Minds!`,
+      '',
+      'Verify my certificate:',
       shareUrl,
+      '',
+      'Thanks @HopingMinds',
+      hopingMindsLinkedIn,
+      '',
+      '#HopingMinds #Certificate #Learning',
+    ].join('\n');
+    // encodeURIComponent (spaces as %20): LinkedIn can show "+" literally.
+    const shareLinkedIn = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(
+      linkedInPostText,
     )}`;
 
     const addLinkedIn = options.isValid
@@ -465,6 +482,11 @@ export class CertificateController {
           <p>
             Send a verified link or add the certificate directly to your
             LinkedIn profile.
+          </p>
+          <p>
+            Sharing opens a ready-made LinkedIn post. To tag us, type
+            <strong>@Hoping Minds</strong> in the post and pick our page from
+            the suggestions.
           </p>
         </div>
         <div class="actions">
