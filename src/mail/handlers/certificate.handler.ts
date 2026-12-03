@@ -1,19 +1,44 @@
 import { access } from 'node:fs/promises';
 import { Job } from 'bullmq';
 import { MailHandler } from './mail-handler.interface';
-import { EmailProvider } from '../providers/email.provider';
+import { EmailAttachment, EmailProvider } from '../providers/email.provider';
 import { CertificateJobData } from '../types/certificate';
 import CertificateEmail from 'emails/certificate-email';
+import { CertificatePdfService } from 'src/certificate/certificate-pdf.service';
 
 export class CertificateMailHandler implements MailHandler {
   jobName = 'certificate-email';
 
-  constructor(private readonly email: EmailProvider) {}
+  constructor(
+    private readonly email: EmailProvider,
+    private readonly certificatePdf: CertificatePdfService,
+  ) {}
+
+  private async getAttachment(
+    data: CertificateJobData,
+  ): Promise<EmailAttachment | null> {
+    if (data.certificatePdfPath) {
+      await access(data.certificatePdfPath);
+      return {
+        filename: 'certificate.pdf',
+        path: data.certificatePdfPath,
+        contentType: 'application/pdf',
+      };
+    }
+
+    if (data.pdfOptions) {
+      return {
+        filename: 'certificate.pdf',
+        content: await this.certificatePdf.generate(data.pdfOptions),
+        contentType: 'application/pdf',
+      };
+    }
+
+    return null;
+  }
 
   async handle(job: Job<CertificateJobData>) {
-    if (job.data.certificatePdfPath) {
-      await access(job.data.certificatePdfPath);
-    }
+    const attachment = await this.getAttachment(job.data);
 
     await this.email.send({
       to: job.data.email,
@@ -23,15 +48,7 @@ export class CertificateMailHandler implements MailHandler {
         toEmail: job.data.email,
         certificateDownloadUrl: job.data.certificateDownloadUrl,
       }),
-      attachments: job.data.certificatePdfPath
-        ? [
-            {
-              filename: 'certificate.pdf',
-              path: job.data.certificatePdfPath,
-              contentType: 'application/pdf',
-            },
-          ]
-        : undefined,
+      attachments: attachment ? [attachment] : undefined,
     });
   }
 }

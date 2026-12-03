@@ -1,8 +1,7 @@
 export type EmailAttachment = {
   filename: string;
-  path: string;
   contentType?: string;
-};
+} & ({ path: string } | { content: Buffer });
 
 export interface EmailProvider {
   send(options: {

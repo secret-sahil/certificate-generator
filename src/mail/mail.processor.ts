@@ -8,6 +8,7 @@ import { EnvironmentVariables } from 'src/env.validation';
 import { CertificateMailHandler } from './handlers/certificate.handler';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CertificateJobData } from './types/certificate';
+import { CertificatePdfService } from 'src/certificate/certificate-pdf.service';
 
 @Processor('mail', { concurrency: 13, limiter: { max: 13, duration: 1000 } }) // Limit to 13 jobs per second to stay within AWS SES limits
 export class MailProcessor extends WorkerHost {
@@ -19,15 +20,13 @@ export class MailProcessor extends WorkerHost {
     }
 
     const payload = data as Partial<CertificateJobData>;
-    return (
-      typeof payload.certificateId === 'string' &&
-      typeof payload.certificatePdfPath === 'string'
-    );
+    return typeof payload.certificateId === 'string';
   }
 
   constructor(
     readonly config: ConfigService<EnvironmentVariables, true>,
     private readonly prisma: PrismaService,
+    certificatePdf: CertificatePdfService,
   ) {
     super();
 
@@ -39,7 +38,7 @@ export class MailProcessor extends WorkerHost {
     });
 
     this.router = new MailJobRouter([
-      new CertificateMailHandler(emailProvider),
+      new CertificateMailHandler(emailProvider, certificatePdf),
     ]);
   }
 
@@ -54,7 +53,9 @@ export class MailProcessor extends WorkerHost {
       return;
     }
 
-    await this.prisma.certificate.update({
+    // updateMany: when saveToDatabase was false there is no row, and a throwing
+    // update() would fail the job and make BullMQ resend the email on retry.
+    await this.prisma.certificate.updateMany({
       where: { certificateId: job.data.certificateId },
       data: { isSent: true },
     });
